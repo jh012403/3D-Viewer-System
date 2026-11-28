@@ -2382,7 +2382,7 @@ function renderViewer(){
             <div class="friendly-state ${q.needsReview?'warn':'ok'}"><span class="state-dot"></span>${q.headline}</div>
             <div class="friendly-copy">${q.desc}</div>
             ${meshUrl?renderDownloadPicker(meshUrl):''}
-            ${meshUrl&&isGlb&&job.job_id?`<a class="btn bg2 bfull" href="${window.location.origin}/scene.html?scene=twin-logistics&job=${encodeURIComponent(job.job_id)}" target="_blank" rel="noopener">3D 공간에 배치 · 씬 그래프 갱신</a>`:''}
+            ${meshUrl&&isGlb&&job.job_id?`<a class="btn bg2 bfull" href="${window.location.origin}/scene.html?scene=twin-logistics&job=${encodeURIComponent(job.job_id)}&view=graph" target="_blank" rel="noopener">생성 에셋을 씬 그래프에 추가</a>`:''}
             <button class="btn bg2 bfull" onclick="reselectObjectFromResult()" ${S.busy?'disabled':''}>객체 선택 다시하기</button>
           </div>
           ${renderAssetInsightPanel(assetMetadata,assetMetadataUrl)}
