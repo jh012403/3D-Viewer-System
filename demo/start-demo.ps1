@@ -5,7 +5,9 @@ $logDir=Join-Path $repo 'storage/obs-demo/demo-server'
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
 try {
   $running=Invoke-RestMethod 'http://127.0.0.1:8020/scene-api/health' -TimeoutSec 2
-  if ($running.demo_mode) { Write-Output 'Prepared API is already running. Open http://127.0.0.1:5174/scene.html'; exit 0 }
+  $frontReady=$false
+  try { $null=Invoke-WebRequest 'http://127.0.0.1:5174/scene.html' -TimeoutSec 2; $frontReady=$true } catch {}
+  if ($running.demo_mode -and $frontReady) { Write-Output 'Prepared API and frontend are already running. Open http://127.0.0.1:5174/scene.html'; exit 0 }
 } catch {}
 $python=Join-Path $repo '.runtime/scene312-env/Scripts/python.exe'
 $env:PYTHONUTF8='1'
