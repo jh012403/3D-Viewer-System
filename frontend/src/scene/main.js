@@ -22,6 +22,9 @@ async function load(url){
     }
     showProgress(2,{cached:true});
     await new Promise((resolve,reject)=>window.dispatchEvent(new CustomEvent('scene-loaded',{detail:{...m,resolve,reject}})));
+    if(new URLSearchParams(location.search).get('view')==='graph'){
+      requestAnimationFrame(()=>document.querySelector('#tabGraph')?.click());
+    }
     showProgress(3,{cached:true});finishProgress();status('드래그하여 둘러보거나 추천 위치에 물체를 놓아보세요');
     document.querySelectorAll('.scene-card').forEach(b=>b.classList.toggle('active',b.dataset.scene===m.id));
   }catch(e){status(e.message,true);showProgress(0,{cached:true,error:e.message});setTimeout(finishProgress,2500);}finally{viewer.loading=false;}
