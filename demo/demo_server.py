@@ -20,7 +20,13 @@ app=FastAPI(title='PRISM prepared demo API')
 app.add_middleware(CORSMiddleware,allow_origins=['http://127.0.0.1:5174','http://localhost:5174'],allow_methods=['*'],allow_headers=['*'])
 # The existing UI hides the entire generated-assets picker when initially empty.
 # Expose the genuinely prepared GLB from startup, just as the normal library does.
-jobs={'demo_prepared_box':{'started':time.monotonic()-9}};scene_jobs={};upload_index=0
+PREPARED_ASSETS={
+    'demo_prepared_box':('반입 상자','적재물'),
+    'demo_prepared_case':('파란 공구 케이스','공구'),
+    'demo_prepared_bin':('소형 적재함','적재물'),
+    'demo_prepared_safety':('안전 장비 박스','기타'),
+}
+jobs={jid:{'started':time.monotonic()-9} for jid in PREPARED_ASSETS};scene_jobs={};upload_index=0
 
 def fixture(name):return json.loads((ASSETS/'responses'/f'{name}.json').read_text(encoding='utf-8'))
 def ensure(jid):
@@ -109,12 +115,22 @@ def examples():return {'source':'prepared-demo','count':0,'items':[]}
 @app.get('/scene-api/generated-assets')
 def generated():
     source=fixture('import')
-    return [{'job_id':jid,'name':source['name'],'category':source['category'],'specification':source['specification']} for jid in reversed(jobs) if job_record(jid)['status']=='completed']
+    result=[]
+    for jid in reversed(list(jobs)):
+        if job_record(jid)['status']!='completed':continue
+        name,category=PREPARED_ASSETS.get(jid,(source['name'],source['category']))
+        spec=copy.deepcopy(source['specification']);spec['kind']=name;spec['demo_variant']=True
+        result.append({'job_id':jid,'name':name,'category':category,'specification':spec})
+    return result
 
 @app.post('/scene-api/generated-assets/{jid}')
 def import_asset(jid:str):
     if job_record(jid)['status']!='completed':raise HTTPException(409,'Not ready')
-    response=fixture('import');response['source_job']=jid;return response
+    response=fixture('import');response['source_job']=jid
+    if jid in PREPARED_ASSETS:
+        name,category=PREPARED_ASSETS[jid];response['name']=name;response['category']=category
+        response['specification']=copy.deepcopy(response['specification']);response['specification']['kind']=name;response['specification']['demo_variant']=True
+    return response
 
 @app.get('/scene-api/policies')
 def policies():return fixture('policies')
