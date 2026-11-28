@@ -24,6 +24,12 @@ def copy_tree(source,target):
 def prepare():
     scene=ROOT/'storage/scene_cache/twin-logistics'
     copy_tree(scene,ASSETS/'public/scene-cache/twin-logistics')
+    # Keep the original four lightweight presentation backgrounds available in
+    # the portable package. They are selectable cache scenes, not regenerated
+    # inference results.
+    for scene_id in ('sunroom','ceramics','hall','groceries'):
+        source=ROOT/'storage/scene_cache'/scene_id
+        if source.exists(): copy_tree(source,ASSETS/'public/scene-cache'/scene_id)
     for relative in (f'storage/outputs/{JOB}',f'storage/previews/{JOB}',f'storage/uploads/{JOB}',f'storage/temp/{JOB}/sam2_candidates/candidates'):
         copy_tree(ROOT/relative,ASSETS/'public'/relative)
     response_dir=ASSETS/'responses';response_dir.mkdir(parents=True,exist_ok=True)

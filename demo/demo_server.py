@@ -1,6 +1,7 @@
 """Opt-in prepared API. Production pipeline modules are never imported or changed."""
 import asyncio
 import copy
+import re
 import json
 import os
 import time
@@ -19,7 +20,7 @@ app=FastAPI(title='PRISM prepared demo API')
 app.add_middleware(CORSMiddleware,allow_origins=['http://127.0.0.1:5174','http://localhost:5174'],allow_methods=['*'],allow_headers=['*'])
 # The existing UI hides the entire generated-assets picker when initially empty.
 # Expose the genuinely prepared GLB from startup, just as the normal library does.
-jobs={'demo_prepared_box':{'started':time.monotonic()-9}};scene_jobs={}
+jobs={'demo_prepared_box':{'started':time.monotonic()-9}};scene_jobs={};upload_index=0
 
 def fixture(name):return json.loads((ASSETS/'responses'/f'{name}.json').read_text(encoding='utf-8'))
 def ensure(jid):
@@ -39,26 +40,35 @@ async def provenance_header(request,call_next):
     return response
 
 @app.get('/scene-api/health')
-def health():return {'status':'ok','demo_mode':True,'cache_count':1}
+def health():return {'status':'ok','demo_mode':True,'cache_count':len(list((ASSETS/'public/scene-cache').glob('*/scene.json')))}
 
 @app.get('/scene-api/scenes')
 def scenes():
-    scene=json.loads((ASSETS/'public/scene-cache/twin-logistics/scene.json').read_text(encoding='utf-8'))
-    return [{**scene,'url':'/scene-cache/twin-logistics/scene.json'}]
+    result=[]
+    for path in (ASSETS/'public/scene-cache').glob('*/scene.json'):
+        scene=json.loads(path.read_text(encoding='utf-8'))
+        result.append({**scene,'url':f'/scene-cache/{path.parent.name}/scene.json'})
+    return sorted(result,key=lambda x:x.get('sort_order',100))
 
 @app.post('/scene-api/build')
 async def build(request:Request):
     # Accept the real upload contract, intentionally ignore content in fixed demo.
-    await request.body();jid='demo-scene-'+uuid.uuid4().hex[:10];scene_jobs[jid]=time.monotonic()
+    global upload_index
+    body=(await request.body()).decode('latin1','ignore').lower()
+    choices=['sunroom','ceramics','hall','twin-logistics']
+    selected=next((x for x in choices if x in body),choices[upload_index%len(choices)])
+    upload_index+=1
+    jid='demo-scene-'+uuid.uuid4().hex[:10];scene_jobs[jid]={'started':time.monotonic(),'scene_id':selected}
     return {'id':jid}
 
 @app.get('/scene-api/jobs/{jid}')
 def scene_status(jid:str):
     if jid not in scene_jobs:raise HTTPException(404,'Unknown scene job')
-    elapsed=time.monotonic()-scene_jobs[jid]
+    item=scene_jobs[jid];elapsed=time.monotonic()-item['started']
     labels=['현장 3D 복원','실측 스케일 정렬','자산 인식','자산 등록','관계 분석']
     stage=min(4,int(elapsed/1.6))
-    return {'status':'ready' if elapsed>=8 else 'running','stage':stage,'message':labels[stage],'url':'/scene-cache/twin-logistics/scene.json'}
+    scene_id=item['scene_id']
+    return {'status':'ready' if elapsed>=8 else 'running','stage':stage,'message':labels[stage],'url':f'/scene-cache/{scene_id}/scene.json'}
 
 @app.post('/api/upload')
 async def upload(request:Request):
